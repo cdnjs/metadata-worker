@@ -9,10 +9,20 @@ export type Route =
  * Matches a URL-encoded pathname. Each name is decoded on its own with
  * decodeURIComponent: decodeURI leaves reserved characters such as `@` (`%40`)
  * encoded, which broke lookups of versions like `scatterjs-core@2.7.18`.
- *
- * Throws a URIError if a name holds a malformed percent escape.
  */
 export function parseRoute(pathname: string): Route {
+  try {
+    return matchRoute(pathname);
+  } catch (error) {
+    // decodeURIComponent throws on a malformed percent escape.
+    if (error instanceof URIError) {
+      return { type: "unknown" };
+    }
+    throw error;
+  }
+}
+
+function matchRoute(pathname: string): Route {
   // "/packages/<name>/<resource>/<version>" is 5 parts; a 6th is too deep.
   const parts = pathname.split("/", 6);
   const [, root, name, resource, version] = parts;
