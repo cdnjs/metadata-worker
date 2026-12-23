@@ -8,7 +8,7 @@ export default defineConfig({
   worker: {
     name: "metadata-worker-dev",
     entrypoint,
-    compatibilityDate: "2025-01-28",
+    compatibilityDate: "2026-04-17",
     // Workers Cache in front of fetch(). Responses set their TTL with
     // Cache-Control.
     cache: { enabled: true, crossVersionCache: true },
