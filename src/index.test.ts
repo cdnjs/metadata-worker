@@ -114,6 +114,13 @@ describe("GET /packages/:name/versions/:version", () => {
     );
   });
 
+  it("returns an empty value unchanged", async () => {
+    await env.CDNJS_VERSIONS.put("jquery/3.7.1", "");
+    expect(await summary(await get("/packages/jquery/versions/3.7.1"))).toEqual(
+      text(200, YEAR, ""),
+    );
+  });
+
   it("decodes reserved characters in the version (%40)", async () => {
     await env.CDNJS_VERSIONS.put("scatterjs-core/scatterjs-core@2.7.18", "[]");
     const response = await get(
