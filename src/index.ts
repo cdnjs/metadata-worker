@@ -59,12 +59,15 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     }
 
     case "package": {
-      const value = await env.CDNJS_PACKAGES.get(route.packageName);
+      const value = await env.CDNJS_PACKAGES.get(
+        route.packageName,
+        "arrayBuffer",
+      );
       // The autoupdater runs about once per hour.
       return cached(
         value === null
           ? respond("metadata not found", 404)
-          : respond(value, 200),
+          : respondBytes(value),
         3600,
       );
     }
@@ -135,20 +138,31 @@ function cached(response: Response, maxAge: number): Response {
 }
 
 /**
- * Responds with a KV value read as an ArrayBuffer. The bot gzips aggregated
- * metadata, and file lists over 20 MiB of JSON because a KV value holds at most
- * 25 MiB. A gzipped value is sent as it is with encodeBody "manual", so HTTP
- * clients inflate it once. Without "manual" the runtime gzips it again.
+ * Responds with a KV value's bytes. A file list can be 20 MiB, so it is never
+ * decoded to a string, which would hold it three times in a 128 MB isolate. Nor
+ * is it streamed: a read that failed midway could leave a cut-off list cached
+ * for a year.
+ *
+ * The bot gzips aggregated metadata, and file lists over 20 MiB of JSON because
+ * a KV value holds at most 25 MiB. A gzipped value is sent as it is with
+ * encodeBody "manual", so HTTP clients inflate it once. Without "manual" the
+ * runtime gzips it again.
  */
 function respondBytes(value: ArrayBuffer): Response {
-  const bytes = new Uint8Array(value);
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+  const [first, second] = new Uint8Array(
+    value,
+    0,
+    Math.min(2, value.byteLength),
+  );
+  if (first === 0x1f && second === 0x8b) {
     return new Response(value, {
       headers: { "Content-Encoding": "gzip" },
       encodeBody: "manual",
     });
   }
-  return respond(new TextDecoder().decode(bytes), 200);
+  return new Response(value, {
+    headers: { "Content-Type": "text/plain;charset=UTF-8" },
+  });
 }
 
 /** Every key under a prefix. KV lists at most 1000 per call. */
