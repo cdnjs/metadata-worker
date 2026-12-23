@@ -1,5 +1,5 @@
-import { reset, SELF } from "cloudflare:test";
-import { env } from "cloudflare:workers";
+import { reset } from "cloudflare:test";
+import { env, exports } from "cloudflare:workers";
 import {
   afterEach,
   beforeEach,
@@ -14,7 +14,7 @@ const ORIGIN = "https://metadata.test";
 const HOUR = "max-age=3600";
 const YEAR = "max-age=31536000";
 
-const get = (path: string) => SELF.fetch(`${ORIGIN}${path}`);
+const get = (path: string) => exports.default.fetch(`${ORIGIN}${path}`);
 
 async function gzip(text: string): Promise<ArrayBuffer> {
   const stream = new Blob([text])
