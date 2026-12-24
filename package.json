@@ -9,9 +9,7 @@
     "format": "vp fmt",
     "test": "vp test run"
   },
-  "dependencies": {
-    "toucan-js": "^4.1.1"
-  },
+  "packageManager": "pnpm@12.29.0",
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.3.0",
     "@cloudflare/vite-plugin": "^2.2.0",
@@ -23,5 +21,7 @@
   "engines": {
     "node": "^24.22.0 || ^26.12.0"
   },
-  "packageManager": "pnpm@12.29.0"
+  "dependencies": {
+    "@sentry/cloudflare": "^11.29.0"
+  }
 }
