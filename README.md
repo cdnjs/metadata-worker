@@ -43,7 +43,7 @@ This will eventually replace cdnjs/SRIs.
 
 ### Development
 
-You need Node.js 24 and pnpm. The [Vite+](https://viteplus.dev) CLI (`vp`) runs the checks and the [Cloudflare CLI](https://developers.cloudflare.com/cf/) (`cf`) runs and bundles the Worker. Both come from `pnpm-lock.yaml`.
+You need the Node.js version in `.nvmrc` and [pnpm](https://pnpm.io/installation) installed. The [Vite+](https://viteplus.dev) CLI (`vp`) runs the checks and the [Cloudflare CLI](https://developers.cloudflare.com/cf/) (`cf`) runs and bundles the Worker. Both come from `pnpm-lock.yaml`.
 
 ```bash
 pnpm install --frozen-lockfile

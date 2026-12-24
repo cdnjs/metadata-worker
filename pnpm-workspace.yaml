@@ -1,15 +1,6 @@
 allowBuilds:
   esbuild: true
   workerd: true
-# Vite+ ships its own Vite and Vitest. One copy each, so its plugins and
-# @cloudflare/vitest-plugin share them. Same versions as cdnjs-bot.
-catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
-  vite-plus: 1.8.0
-  vitest: 5.1.1
-overrides:
-  vite@*: "catalog:"
-  vitest@*: "catalog:"
 # toucan-js references @cloudflare/workers-types, whose globals clash with the
 # runtime types cf generates into .cloudflare/types. Don't hoist it.
 hoistPattern:

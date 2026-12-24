@@ -13,14 +13,12 @@
     "toucan-js": "^4.1.1"
   },
   "devDependencies": {
-    "@cloudflare/oxlint-config": "0.3.0",
-    "@cloudflare/vite-plugin": "2.2.0",
-    "@cloudflare/vitest-plugin": "1.12.1",
-    "cf": "1.1.0",
-    "typescript": "6.0.3",
-    "vite": "catalog:",
-    "vite-plus": "catalog:",
-    "vitest": "catalog:"
+    "@cloudflare/oxlint-config": "^0.3.0",
+    "@cloudflare/vite-plugin": "^2.2.0",
+    "@cloudflare/vitest-plugin": "^1.12.1",
+    "cf": "^1.1.0",
+    "typescript": "^6.0.3",
+    "vite-plus": "^1.11.1"
   },
   "engines": {
     "node": "^24.22.0 || ^26.12.0"
