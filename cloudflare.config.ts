@@ -9,6 +9,8 @@ export default defineConfig({
     name: "metadata-worker-dev",
     entrypoint,
     compatibilityDate: "2026-04-17",
+    // AsyncLocalStorage, for @sentry/cloudflare.
+    compatibilityFlags: ["nodejs_als"],
     // Workers Cache in front of fetch(). Responses set their TTL with
     // Cache-Control.
     cache: { enabled: true, crossVersionCache: true },
