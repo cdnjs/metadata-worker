@@ -1,4 +1,6 @@
 node_modules
-dist/worker.js
-worker/script.js
+# cf output, generated types and local state
+.cloudflare
+.dev.vars
+# The deployed config is not public.
 worker-api-cdnjs-account-wrangler.toml
