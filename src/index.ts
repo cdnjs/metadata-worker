@@ -24,7 +24,9 @@ export default class MetadataWorker extends WorkerEntrypoint<Env> {
       captureException(error);
       const detail =
         env.ENV !== "production" && error instanceof Error && error.stack;
-      return respond(detail || "something went wrong", 500);
+      const response = respond(detail || "something went wrong", 500);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
   }
 }
@@ -61,7 +63,12 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
 
     case "sris": {
       const sris: Record<string, string> = {};
-      const prefix = `${route.packageName}/${route.versionName ?? ""}`;
+      // Keys are `<package>/<version>/<file>`. Without the slash after it, the
+      // version 1.1 would also list 1.10.0 and 3.0.0 would list 3.0.0-rc1.
+      const prefix =
+        route.versionName === undefined
+          ? `${route.packageName}/`
+          : `${route.packageName}/${route.versionName}/`;
       for await (const { name, metadata } of listKeys<{ sri: string }>(
         env.CDNJS_SRIS,
         prefix,
@@ -112,8 +119,10 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       return cached(respondBytes(value), 31_536_000);
     }
 
+    // The answer depends only on the path. The cache does not store a 403
+    // without a max-age, and each one would run the Worker.
     case "unknown":
-      return respond("invalid request", 403);
+      return cached(respond("invalid request", 403), 3600);
   }
 }
 

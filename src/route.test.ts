@@ -54,14 +54,11 @@ describe("parseRoute", () => {
     "/packages/jquery/versions/3.7.1/jquery.js",
     "//packages",
     "/packages/%zz/nope",
+    // Malformed percent escapes.
+    "/packages/%E0%A4%A",
+    "/packages/jquery/versions/%zz",
+    "/packages/jquery/sris/%zz",
   ])("does not match %j", (pathname) => {
     expect(parseRoute(pathname)).toEqual({ type: "unknown" });
   });
-
-  it.each(["/packages/%E0%A4%A", "/packages/jquery/versions/%zz"])(
-    "throws a URIError for %s",
-    (pathname) => {
-      expect(() => parseRoute(pathname)).toThrow(URIError);
-    },
-  );
 });
