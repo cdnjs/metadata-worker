@@ -13,10 +13,13 @@ export default defineConfig({
   lint: {
     extends: [cloudflareLint],
     env: cloudflareLint.env,
-    ignorePatterns: [
-      ...cloudflareLint.ignorePatterns,
-      ".cloudflare/**",
-      "src/*.js",
+    ignorePatterns: [...cloudflareLint.ignorePatterns, ".cloudflare/**"],
+    overrides: [
+      {
+        // The entrypoint import that types ctx.exports.
+        files: ["cloudflare.config.ts"],
+        rules: { "import/no-namespace": "off" },
+      },
     ],
   },
   fmt: {
@@ -25,6 +28,6 @@ export default defineConfig({
     semi: true,
     trailingComma: "all",
     sortPackageJson: false,
-    ignorePatterns: ["pnpm-lock.yaml", ".cloudflare/**", "src/*.js"],
+    ignorePatterns: ["pnpm-lock.yaml", ".cloudflare/**"],
   },
 });
