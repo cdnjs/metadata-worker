@@ -1,7 +1,7 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { Toucan } from "toucan-js";
 import { ALLOWED_EXTENSIONS } from "./constants.js";
-import { parse_route } from "./route.js";
+import { parseRoute } from "./route.js";
 
 // Workers Cache sits in front of fetch() (`cache` in cloudflare.config.ts),
 // keyed on path and query string. Responses set their TTL with Cache-Control.
@@ -32,7 +32,7 @@ export default class extends WorkerEntrypoint<Env> {
       },
     });
     try {
-      return await handle_request(request, env);
+      return await handleRequest(request, env);
     } catch (error) {
       sentry.captureException(error);
       const detail =
@@ -42,8 +42,8 @@ export default class extends WorkerEntrypoint<Env> {
   }
 }
 
-async function handle_request(request: Request, env: Env): Promise<Response> {
-  const route = parse_route(new URL(request.url).pathname);
+async function handleRequest(request: Request, env: Env): Promise<Response> {
+  const route = parseRoute(new URL(request.url).pathname);
   switch (route.type) {
     case "extensions":
       // Changes only with a deploy.
@@ -51,7 +51,7 @@ async function handle_request(request: Request, env: Env): Promise<Response> {
 
     case "packages": {
       const names: Array<string> = [];
-      for await (const { name } of list_keys(env.CDNJS_PACKAGES)) {
+      for await (const { name } of listKeys(env.CDNJS_PACKAGES)) {
         names.push(name);
       }
       // New packages are not added often.
@@ -59,7 +59,7 @@ async function handle_request(request: Request, env: Env): Promise<Response> {
     }
 
     case "package": {
-      const value = await env.CDNJS_PACKAGES.get(route.package_name);
+      const value = await env.CDNJS_PACKAGES.get(route.packageName);
       // The autoupdater runs about once per hour.
       return cached(
         value === null
@@ -71,8 +71,8 @@ async function handle_request(request: Request, env: Env): Promise<Response> {
 
     case "sris": {
       const sris: Record<string, string> = {};
-      const prefix = `${route.package_name}/${route.version_name ?? ""}`;
-      for await (const { name, metadata } of list_keys<{ sri: string }>(
+      const prefix = `${route.packageName}/${route.versionName ?? ""}`;
+      for await (const { name, metadata } of listKeys<{ sri: string }>(
         env.CDNJS_SRIS,
         prefix,
       )) {
@@ -88,21 +88,21 @@ async function handle_request(request: Request, env: Env): Promise<Response> {
 
     case "aggregated": {
       const value = await env.CDNJS_AGGREGATED_METADATA.get(
-        route.package_name,
+        route.packageName,
         "arrayBuffer",
       );
       if (value === null) {
         // New packages are not added often.
         return cached(respond("metadata not found", 404), 3600);
       }
-      // The API uses this metadata to update itself often.
-      return cached(respond_bytes(value), 300);
+      // Changes with every new version of the package.
+      return cached(respondBytes(value), 300);
     }
 
     case "versions": {
-      const prefix = `${route.package_name}/`;
+      const prefix = `${route.packageName}/`;
       const versions: Array<string> = [];
-      for await (const { name } of list_keys(env.CDNJS_VERSIONS, prefix)) {
+      for await (const { name } of listKeys(env.CDNJS_VERSIONS, prefix)) {
         versions.push(name.slice(prefix.length));
       }
       // The autoupdater runs about once per hour.
@@ -110,18 +110,15 @@ async function handle_request(request: Request, env: Env): Promise<Response> {
     }
 
     case "version": {
-      const key = `${route.package_name}/${route.version_name}`;
+      const key = `${route.packageName}/${route.versionName}`;
       const value = await env.CDNJS_VERSIONS.get(key, "arrayBuffer");
       if (value === null) {
         // The autoupdater runs about once per hour.
         return cached(respond(`version not found: ${key}`, 404), 3600);
       }
       // A version is immutable once in KV, so cache it for a year.
-      return cached(respond_bytes(value), 31_536_000);
+      return cached(respondBytes(value), 31_536_000);
     }
-
-    case "favicon":
-      return respond("not found", 404);
 
     case "unknown":
       return respond("invalid request", 403);
@@ -132,8 +129,8 @@ function respond(body: string, status: number): Response {
   return new Response(body, { status });
 }
 
-function cached(response: Response, max_age: number): Response {
-  response.headers.set("Cache-Control", `max-age=${max_age}`);
+function cached(response: Response, maxAge: number): Response {
+  response.headers.set("Cache-Control", `max-age=${maxAge}`);
   return response;
 }
 
@@ -143,7 +140,7 @@ function cached(response: Response, max_age: number): Response {
  * 25 MiB. A gzipped value is sent as it is with encodeBody "manual", so HTTP
  * clients inflate it once. Without "manual" the runtime gzips it again.
  */
-function respond_bytes(value: ArrayBuffer): Response {
+function respondBytes(value: ArrayBuffer): Response {
   const bytes = new Uint8Array(value);
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
     return new Response(value, {
@@ -155,7 +152,7 @@ function respond_bytes(value: ArrayBuffer): Response {
 }
 
 /** Every key under a prefix. KV lists at most 1000 per call. */
-async function* list_keys<Metadata = unknown>(
+async function* listKeys<Metadata = unknown>(
   namespace: KVNamespace,
   prefix = "",
 ): AsyncGenerator<KVNamespaceListKey<Metadata>> {

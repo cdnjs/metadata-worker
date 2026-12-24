@@ -1,9 +1,9 @@
 /** What a request asks for. Names are decoded, ready to use in a KV key. */
 export type Route =
-  | { type: "extensions" | "favicon" | "packages" | "unknown" }
-  | { type: "aggregated" | "package" | "versions"; package_name: string }
-  | { type: "sris"; package_name: string; version_name: string | undefined }
-  | { type: "version"; package_name: string; version_name: string };
+  | { type: "extensions" | "packages" | "unknown" }
+  | { type: "aggregated" | "package" | "versions"; packageName: string }
+  | { type: "sris"; packageName: string; versionName: string | undefined }
+  | { type: "version"; packageName: string; versionName: string };
 
 /**
  * Matches a URL-encoded pathname. Each name is decoded on its own with
@@ -12,7 +12,7 @@ export type Route =
  *
  * Throws a URIError if a name holds a malformed percent escape.
  */
-export function parse_route(pathname: string): Route {
+export function parseRoute(pathname: string): Route {
   // "/packages/<name>/<resource>/<version>" is 5 parts; a 6th is too deep.
   const parts = pathname.split("/", 6);
   const [, root, name, resource, version] = parts;
@@ -21,7 +21,7 @@ export function parse_route(pathname: string): Route {
     if (root === "packages" || root === "extensions") {
       return { type: root };
     }
-    return { type: root === "favicon.ico" ? "favicon" : "unknown" };
+    return { type: "unknown" };
   }
 
   if (root !== "packages" || !name || version === "" || parts.length > 5) {
@@ -29,31 +29,31 @@ export function parse_route(pathname: string): Route {
   }
 
   if (resource === undefined) {
-    return { type: "package", package_name: decodeURIComponent(name) };
+    return { type: "package", packageName: decodeURIComponent(name) };
   }
 
   if (resource === "sris") {
     return {
       type: "sris",
-      package_name: decodeURIComponent(name),
-      version_name:
+      packageName: decodeURIComponent(name),
+      versionName:
         version === undefined ? undefined : decodeURIComponent(version),
     };
   }
 
   if (resource === "versions") {
-    const package_name = decodeURIComponent(name);
+    const packageName = decodeURIComponent(name);
     return version === undefined
-      ? { type: "versions", package_name }
+      ? { type: "versions", packageName }
       : {
           type: "version",
-          package_name,
-          version_name: decodeURIComponent(version),
+          packageName,
+          versionName: decodeURIComponent(version),
         };
   }
 
   if (resource === "all" && version === undefined) {
-    return { type: "aggregated", package_name: decodeURIComponent(name) };
+    return { type: "aggregated", packageName: decodeURIComponent(name) };
   }
 
   return { type: "unknown" };
