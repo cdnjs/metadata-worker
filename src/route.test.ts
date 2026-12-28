@@ -61,4 +61,12 @@ describe("parseRoute", () => {
   ])("does not match %j", (pathname) => {
     expect(parseRoute(pathname)).toEqual({ type: "unknown" });
   });
+
+  it("matches a path of up to 512 bytes, counted decoded", () => {
+    // "é" is 2 bytes in KV, 6 characters in the URL.
+    const name = "é".repeat((512 - "/packages/".length) / 2);
+    const path = `/packages/${encodeURIComponent(name)}`;
+    expect(parseRoute(path)).toEqual({ type: "package", packageName: name });
+    expect(parseRoute(`${path}a`)).toEqual({ type: "unknown" });
+  });
 });

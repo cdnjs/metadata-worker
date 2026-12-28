@@ -226,6 +226,23 @@ describe("other routes", () => {
       text(403, HOUR, "invalid request"),
     );
   });
+
+  const long = "a".repeat(513);
+  const half = "a".repeat(256);
+
+  // KV would throw on the key, which made each of these a 500.
+  it.each([
+    `/packages/${long}`,
+    `/packages/${long}/all`,
+    `/packages/${long}/sris`,
+    `/packages/${long}/versions`,
+    `/packages/${half}/sris/${half}`,
+    `/packages/${half}/versions/${half}`,
+  ])("answers a cached 403 for a key over KV's limit (%#)", async (path) => {
+    expect(await summary(await get(path))).toEqual(
+      text(403, HOUR, "invalid request"),
+    );
+  });
 });
 
 describe("errors", () => {

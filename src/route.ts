@@ -5,6 +5,11 @@ export type Route =
   | { type: "sris"; packageName: string; versionName: string | undefined }
   | { type: "version"; packageName: string; versionName: string };
 
+// KV throws on a key or prefix over 512 bytes. Each one is shorter than the path
+// it comes from, so limiting the path is enough. It is a few bytes stricter, but
+// npm allows at most 214 bytes in a name and 256 in a version.
+const MAX_PATH_BYTES = 512;
+
 /**
  * Matches a URL-encoded pathname. Each name is decoded on its own with
  * decodeURIComponent: decodeURI leaves reserved characters such as `@` (`%40`)
@@ -12,6 +17,9 @@ export type Route =
  */
 export function parseRoute(pathname: string): Route {
   try {
+    if (byteLength(decodeURIComponent(pathname)) > MAX_PATH_BYTES) {
+      return { type: "unknown" };
+    }
     return matchRoute(pathname);
   } catch (error) {
     // decodeURIComponent throws on a malformed percent escape.
@@ -20,6 +28,10 @@ export function parseRoute(pathname: string): Route {
     }
     throw error;
   }
+}
+
+function byteLength(text: string): number {
+  return new TextEncoder().encode(text).byteLength;
 }
 
 function matchRoute(pathname: string): Route {
