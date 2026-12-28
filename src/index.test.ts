@@ -191,13 +191,14 @@ describe("GET /packages/:name/sris", () => {
     );
   });
 
-  it("matches the version as a prefix, so 1.1 returns 1.1.0 and 1.10.0", async () => {
-    const sris = await (await get("/packages/jquery/sris/1.1")).json<object>();
-    expect(Object.keys(sris)).toEqual([
-      "jquery/1.1.0/jquery.js",
-      "jquery/1.10.0/jquery.js",
-    ]);
-  });
+  it.each(["1.1", "1", "1.1.0-rc1"])(
+    "does not match other versions that start with %s",
+    async (version) => {
+      expect(
+        await summary(await get(`/packages/jquery/sris/${version}`)),
+      ).toEqual(text(200, HOUR, "{}"));
+    },
+  );
 });
 
 describe("other routes", () => {
@@ -219,9 +220,10 @@ describe("other routes", () => {
     "/packages/jquery/versions/",
     "/packages/jquery/versions/3.7.1/jquery.js",
     "/packages//versions",
-  ])("answers 403 for %s", async (path) => {
+    "/packages/%E0%A4%A",
+  ])("answers a cached 403 for %s", async (path) => {
     expect(await summary(await get(path))).toEqual(
-      text(403, null, "invalid request"),
+      text(403, HOUR, "invalid request"),
     );
   });
 });
@@ -243,7 +245,7 @@ describe("errors", () => {
     const sentry = mockSentry();
     kvDown();
     expect(await summary(await get("/packages/jquery"))).toEqual(
-      text(500, null, "something went wrong"),
+      text(500, "no-store", "something went wrong"),
     );
     await vi.waitFor(() => expect(sentry).toHaveBeenCalledTimes(1));
     const [url, init] = sentry.mock.calls[0] ?? [];
@@ -316,17 +318,12 @@ describe("errors", () => {
     await vi.waitFor(() => expect(sentry).toHaveBeenCalledTimes(1));
   });
 
-  it("answers 500 for a malformed percent escape", async () => {
-    const sentry = mockSentry();
-    expect(await summary(await get("/packages/%E0%A4%A"))).toEqual(
-      text(500, null, "something went wrong"),
-    );
-    await vi.waitFor(() => expect(sentry).toHaveBeenCalledTimes(1));
-  });
-
-  it("sends nothing to Sentry for a successful request", async () => {
-    const sentry = mockSentry();
-    await get("/extensions");
-    expect(sentry).not.toHaveBeenCalled();
-  });
+  it.each(["/extensions", "/nope", "/packages/%E0%A4%A"])(
+    "sends nothing to Sentry for %s",
+    async (path) => {
+      const sentry = mockSentry();
+      await get(path);
+      expect(sentry).not.toHaveBeenCalled();
+    },
+  );
 });
