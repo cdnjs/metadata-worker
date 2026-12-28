@@ -17,7 +17,7 @@ The API is implemented as a Cloudflare Worker and uses several KV namespaces tha
 
 ### KV namespaces
 
-As listed in the wrangler.toml:
+As listed in `cloudflare.config.ts`:
 
 - `CDNJS_PACKAGES`: A metadata entry for each of the ~4K packages containing the same properties as the legacy package.json files in cdnjs/cdnjs's GitHub repo.
 
@@ -40,6 +40,20 @@ Each SRI is a sha512 hash of each file's uncompressed content, and it is stored 
 By listing this namespace by prefix, we can easily fetch the SRIs in bulks of 1000.
 
 This will eventually replace cdnjs/SRIs.
+
+### Development
+
+You need the Node.js version in `.nvmrc` and [pnpm](https://pnpm.io/installation) installed. The [Vite+](https://viteplus.dev) CLI (`vp`) runs the checks and the [Cloudflare CLI](https://developers.cloudflare.com/cf/) (`cf`) runs and bundles the Worker. Both come from `pnpm-lock.yaml`.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm check    # types, lint and formatting; pnpm format fixes formatting
+pnpm test     # src/**/*.test.ts in workerd, with local KV namespaces
+pnpm dev      # local server
+pnpm build    # bundle into .cloudflare/output
+```
+
+`cloudflare.config.ts` is for local development only. cdnjs's own accounts, namespaces and secrets are not in this repository.
 
 ### Deployment
 
