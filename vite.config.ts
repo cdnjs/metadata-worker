@@ -1,9 +1,14 @@
 import cloudflareLint from "@cloudflare/oxlint-config/vite-plus";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { sentryCloudflareVitePlugin } from "@sentry/cloudflare/vite";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  plugins: [cloudflare()],
+  plugins: [
+    cloudflare(),
+    // Without tracing, there is no need to instrument libraries.
+    sentryCloudflareVitePlugin({ buildTimeInstrumentation: false }),
+  ],
   build: {
     minify: true,
     sourcemap: true,
@@ -19,6 +24,11 @@ export default defineConfig({
         // The entrypoint import that types ctx.exports.
         files: ["cloudflare.config.ts"],
         rules: { "import/no-namespace": "off" },
+      },
+      {
+        // Workers Logs and Workers Issues read these.
+        files: ["src/**/*.ts"],
+        rules: { "no-console": ["error", { allow: ["warn", "error"] }] },
       },
     ],
   },

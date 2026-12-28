@@ -51,6 +51,12 @@ function mockSentry() {
     .mockImplementation(async () => new Response("{}"));
 }
 
+function kvDown() {
+  vi.spyOn(env.CDNJS_PACKAGES, "get").mockImplementation(() =>
+    Promise.reject(new Error("KV down")),
+  );
+}
+
 beforeEach(() => reset());
 
 describe("GET /packages", () => {
@@ -221,22 +227,21 @@ describe("other routes", () => {
 });
 
 describe("errors", () => {
-  const vars = env as { ENV: string; SENTRY_DSN: string };
+  const vars = env as { ENV: string };
 
   beforeEach(() => {
     vars.ENV = "production";
-    vars.SENTRY_DSN = "https://key@sentry.test/1";
+    vi.spyOn(console, "error").mockReturnValue();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
     vars.ENV = "dev";
-    vars.SENTRY_DSN = "";
   });
 
   it("answers 500 and reports a KV failure to Sentry through Access", async () => {
     const sentry = mockSentry();
-    vi.spyOn(env.CDNJS_PACKAGES, "get").mockRejectedValue(new Error("KV down"));
+    kvDown();
     expect(await summary(await get("/packages/jquery"))).toEqual(
       text(500, null, "something went wrong"),
     );
@@ -248,13 +253,75 @@ describe("errors", () => {
       "CF-Access-Client-Secret": "test-secret",
     });
     expect(String(init?.body)).toContain("KV down");
+    expect(String(init?.body)).toContain(`${ORIGIN}/packages/jquery`);
+  });
+
+  it("sends nothing about the client to Sentry", async () => {
+    const sentry = mockSentry();
+    kvDown();
+    await exports.default.fetch(
+      new Request(`${ORIGIN}/packages/vue?q=private-query`, {
+        headers: {
+          Authorization: "private-auth",
+          "CF-Connecting-IP": "192.0.2.1",
+          Cookie: "session=private-cookie",
+          "User-Agent": "private-agent",
+        },
+        cf: { timezone: "private-timezone" },
+      }),
+    );
+    await vi.waitFor(() => expect(sentry).toHaveBeenCalledTimes(1));
+    const body = String(sentry.mock.calls[0]?.[1]?.body);
+    expect(body).toContain("/packages/vue");
+    expect(body).not.toMatch(/private-|192\.0\.2\.1/);
+  });
+
+  it("reports every failed request, not only the first", async () => {
+    const sentry = mockSentry();
+    kvDown();
+    await Promise.all([get("/packages/jquery"), get("/packages/jquery")]);
+    await vi.waitFor(() => expect(sentry).toHaveBeenCalledTimes(2));
+  });
+
+  it("logs the error itself, so different failures stay apart", async () => {
+    const sentry = mockSentry();
+    kvDown();
+    const log = vi.spyOn(console, "error").mockReturnValue();
+    await get("/packages/jquery");
+    await vi.waitFor(() => expect(sentry).toHaveBeenCalledTimes(1));
+    expect(log).toHaveBeenCalledWith(new Error("KV down"));
+  });
+
+  it("names an SRI key without metadata in the log, not in the error", async () => {
+    const sentry = mockSentry();
+    const key = "jquery/1.1.0/jquery.js";
+    await env.CDNJS_SRIS.put(key, "");
+    // Not mocked: Sentry's own wrapper around it has to run.
+    const warn = vi.spyOn(console, "warn");
+    const log = vi.spyOn(console, "error").mockReturnValue();
+    expect((await get("/packages/jquery/sris")).status).toBe(500);
+    await vi.waitFor(() => expect(sentry).toHaveBeenCalledTimes(1));
+    expect(warn).toHaveBeenCalledWith("SRI key without metadata", { key });
+    expect(log).toHaveBeenCalledWith(new Error("SRI key without metadata"));
+    // As a breadcrumb.
+    expect(String(sentry.mock.calls[0]?.[1]?.body)).toContain(key);
+  });
+
+  it("still answers when Sentry is unreachable", async () => {
+    const sentry = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new Error("no route"));
+    kvDown();
+    expect((await get("/packages/react")).status).toBe(500);
+    await vi.waitFor(() => expect(sentry).toHaveBeenCalledTimes(1));
   });
 
   it("answers 500 for a malformed percent escape", async () => {
-    mockSentry();
+    const sentry = mockSentry();
     expect(await summary(await get("/packages/%E0%A4%A"))).toEqual(
       text(500, null, "something went wrong"),
     );
+    await vi.waitFor(() => expect(sentry).toHaveBeenCalledTimes(1));
   });
 
   it("sends nothing to Sentry for a successful request", async () => {

@@ -1,11 +1,11 @@
+import { captureException } from "@sentry/cloudflare";
 import { WorkerEntrypoint } from "cloudflare:workers";
-import { Toucan } from "toucan-js";
 import { ALLOWED_EXTENSIONS } from "./constants.js";
 import { parseRoute } from "./route.js";
 
 // Workers Cache sits in front of fetch() (`cache` in cloudflare.config.ts),
 // keyed on path and query string. Responses set their TTL with Cache-Control.
-export default class extends WorkerEntrypoint<Env> {
+export default class MetadataWorker extends WorkerEntrypoint<Env> {
   // Purges this entrypoint's Workers Cache. A zone purge does not reach it.
   // RPC methods bypass the cache, and there is no HTTP route for this.
   async purge(arg: CachePurgeOptions): Promise<CachePurgeResult> {
@@ -17,24 +17,11 @@ export default class extends WorkerEntrypoint<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     const { env } = this;
-    const sentry = new Toucan({
-      dsn: env.SENTRY_DSN,
-      request,
-      context: this.ctx,
-      environment: env.ENV,
-      // Service token for a Sentry host behind Cloudflare Access. Both values are
-      // Worker secrets.
-      transportOptions: {
-        headers: {
-          "CF-Access-Client-ID": env.SENTRY_CLIENT_ID,
-          "CF-Access-Client-Secret": env.SENTRY_CLIENT_SECRET,
-        },
-      },
-    });
     try {
       return await handleRequest(request, env);
     } catch (error) {
-      sentry.captureException(error);
+      console.error(error);
+      captureException(error);
       const detail =
         env.ENV !== "production" && error instanceof Error && error.stack;
       return respond(detail || "something went wrong", 500);
@@ -81,7 +68,9 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       )) {
         // The bot stores every SRI key with { sri } metadata.
         if (!metadata) {
-          throw new Error(`no SRI metadata on ${name}`);
+          // Not in the error, or every key would be its own issue.
+          console.warn("SRI key without metadata", { key: name });
+          throw new Error("SRI key without metadata");
         }
         sris[name] = metadata.sri;
       }
