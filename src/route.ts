@@ -1,7 +1,7 @@
 /** What a request asks for. Names are decoded, ready to use in a KV key. */
 export type Route =
   | { type: "extensions" | "packages" | "unknown" }
-  | { type: "aggregated" | "package" | "versions"; packageName: string }
+  | { type: "package" | "versions"; packageName: string }
   | { type: "sris"; packageName: string; versionName: string | undefined }
   | { type: "version"; packageName: string; versionName: string };
 
@@ -60,10 +60,6 @@ function matchRoute(pathname: string): Route {
           packageName,
           versionName: decodeURIComponent(version),
         };
-  }
-
-  if (resource === "all" && version === undefined) {
-    return { type: "aggregated", packageName: decodeURIComponent(name) };
   }
 
   return { type: "unknown" };

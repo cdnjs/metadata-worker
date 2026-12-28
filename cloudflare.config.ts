@@ -17,7 +17,6 @@ export default defineConfig({
     env: {
       CDNJS_PACKAGES: bindings.kv(),
       CDNJS_VERSIONS: bindings.kv(),
-      CDNJS_AGGREGATED_METADATA: bindings.kv(),
       CDNJS_SRIS: bindings.kv(),
       ENV: bindings.text<string>("dev"),
       // Empty: Sentry is off outside the deployed Workers.
