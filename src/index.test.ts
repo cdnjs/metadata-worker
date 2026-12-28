@@ -1,5 +1,5 @@
-import { reset, SELF } from "cloudflare:test";
-import { env } from "cloudflare:workers";
+import { reset } from "cloudflare:test";
+import { env, exports } from "cloudflare:workers";
 import {
   afterEach,
   beforeEach,
@@ -14,7 +14,7 @@ const ORIGIN = "https://metadata.test";
 const HOUR = "max-age=3600";
 const YEAR = "max-age=31536000";
 
-const get = (path: string) => SELF.fetch(`${ORIGIN}${path}`);
+const get = (path: string) => exports.default.fetch(`${ORIGIN}${path}`);
 
 async function gzip(text: string): Promise<ArrayBuffer> {
   const stream = new Blob([text])
@@ -41,11 +41,11 @@ const text = (status: number, cache: string | null, body: string) => ({
 });
 
 /** Stores an SRI the way cdnjs-bot does: in the key's metadata, with no value. */
-async function put_sri(key: string, sri: string): Promise<void> {
+async function putSri(key: string, sri: string): Promise<void> {
   await env.CDNJS_SRIS.put(key, "", { metadata: { sri } });
 }
 
-function mock_sentry() {
+function mockSentry() {
   return vi
     .spyOn(globalThis, "fetch")
     .mockImplementation(async () => new Response("{}"));
@@ -157,9 +157,9 @@ describe("GET /packages/:name/all", () => {
 
 describe("GET /packages/:name/sris", () => {
   beforeEach(async () => {
-    await put_sri("jquery/1.1.0/jquery.js", "sha512-a");
-    await put_sri("jquery/1.10.0/jquery.js", "sha512-b");
-    await put_sri("jquery-ui/1.1.0/jquery-ui.js", "sha512-c");
+    await putSri("jquery/1.1.0/jquery.js", "sha512-a");
+    await putSri("jquery/1.10.0/jquery.js", "sha512-b");
+    await putSri("jquery-ui/1.1.0/jquery-ui.js", "sha512-c");
   });
 
   it("maps every file of the package to its SRI", async () => {
@@ -194,15 +194,10 @@ describe("other routes", () => {
     );
   });
 
-  it("answers 404 for /favicon.ico", async () => {
-    expect(await summary(await get("/favicon.ico"))).toEqual(
-      text(404, null, "not found"),
-    );
-  });
-
   it.each([
     "/",
     "/nope",
+    "/favicon.ico",
     "/packages/",
     "/packages/jquery/",
     "/packages/jquery/nope",
@@ -233,7 +228,7 @@ describe("errors", () => {
   });
 
   it("answers 500 and reports a KV failure to Sentry through Access", async () => {
-    const sentry = mock_sentry();
+    const sentry = mockSentry();
     vi.spyOn(env.CDNJS_PACKAGES, "get").mockRejectedValue(new Error("KV down"));
     expect(await summary(await get("/packages/jquery"))).toEqual(
       text(500, null, "something went wrong"),
@@ -249,14 +244,14 @@ describe("errors", () => {
   });
 
   it("answers 500 for a malformed percent escape", async () => {
-    mock_sentry();
+    mockSentry();
     expect(await summary(await get("/packages/%E0%A4%A"))).toEqual(
       text(500, null, "something went wrong"),
     );
   });
 
   it("sends nothing to Sentry for a successful request", async () => {
-    const sentry = mock_sentry();
+    const sentry = mockSentry();
     await get("/extensions");
     expect(sentry).not.toHaveBeenCalled();
   });

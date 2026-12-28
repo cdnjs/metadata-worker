@@ -2,11 +2,12 @@
 // from Cloudflare's own config, which names the account, KV namespaces and
 // Sentry project; keep the bindings and compatibilityDate here in step with it.
 import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
   worker: {
     name: "metadata-worker-dev",
-    entrypoint: "./src/index.js",
+    entrypoint,
     compatibilityDate: "2025-01-28",
     // Workers Cache in front of fetch(). Responses set their TTL with
     // Cache-Control.
@@ -16,7 +17,7 @@ export default defineConfig({
       CDNJS_VERSIONS: bindings.kv(),
       CDNJS_AGGREGATED_METADATA: bindings.kv(),
       CDNJS_SRIS: bindings.kv(),
-      ENV: bindings.text("dev"),
+      ENV: bindings.text<string>("dev"),
       // Empty: Sentry is off outside the deployed Workers.
       SENTRY_DSN: bindings.text(""),
       SENTRY_CLIENT_ID: bindings.secret(),
