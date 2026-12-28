@@ -85,19 +85,6 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       return cached(respond(JSON.stringify(sris), 200), 3600);
     }
 
-    case "aggregated": {
-      const value = await env.CDNJS_AGGREGATED_METADATA.get(
-        route.packageName,
-        "arrayBuffer",
-      );
-      if (value === null) {
-        // New packages are not added often.
-        return cached(respond("metadata not found", 404), 3600);
-      }
-      // Changes with every new version of the package.
-      return cached(respondBytes(value), 300);
-    }
-
     case "versions": {
       const prefix = `${route.packageName}/`;
       const versions: Array<string> = [];
@@ -141,10 +128,9 @@ function cached(response: Response, maxAge: number): Response {
  * is it streamed: a read that failed midway could leave a cut-off list cached
  * for a year.
  *
- * The bot gzips aggregated metadata, and file lists over 20 MiB of JSON because
- * a KV value holds at most 25 MiB. A gzipped value is sent as it is with
- * encodeBody "manual", so HTTP clients inflate it once. Without "manual" the
- * runtime gzips it again.
+ * The bot gzips file lists over 20 MiB of JSON because a KV value holds at most
+ * 25 MiB. A gzipped value is sent as it is with encodeBody "manual", so HTTP
+ * clients inflate it once. Without "manual" the runtime gzips it again.
  */
 function respondBytes(value: ArrayBuffer): Response {
   const [first, second] = new Uint8Array(

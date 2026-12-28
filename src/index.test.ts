@@ -151,23 +151,6 @@ describe("GET /packages/:name/versions/:version", () => {
   });
 });
 
-describe("GET /packages/:name/all", () => {
-  it("sends the gzipped aggregate with one gzip layer", async () => {
-    const stored = '{"name":"jquery","assets":[]}';
-    await env.CDNJS_AGGREGATED_METADATA.put("jquery", await gzip(stored));
-    const response = await get("/packages/jquery/all");
-    expect(response.headers.get("Content-Encoding")).toBe("gzip");
-    expect(response.headers.get("Cache-Control")).toBe("max-age=300");
-    expect(await response.text()).toBe(stored);
-  });
-
-  it("answers a cached 404 for an unknown package", async () => {
-    expect(await summary(await get("/packages/nope/all"))).toEqual(
-      text(404, HOUR, "metadata not found"),
-    );
-  });
-});
-
 describe("GET /packages/:name/sris", () => {
   beforeEach(async () => {
     await putSri("jquery/1.1.0/jquery.js", "sha512-a");
@@ -215,7 +198,7 @@ describe("other routes", () => {
     "/packages/",
     "/packages/jquery/",
     "/packages/jquery/nope",
-    "/packages/jquery/all/",
+    "/packages/jquery/all",
     "/packages/jquery/sris/",
     "/packages/jquery/versions/",
     "/packages/jquery/versions/3.7.1/jquery.js",

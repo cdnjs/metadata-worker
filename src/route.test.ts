@@ -8,7 +8,6 @@ describe("parseRoute", () => {
     ["/extensions", { type: "extensions" }],
     ["/packages", { type: "packages" }],
     ["/packages/jquery", { type: "package", packageName }],
-    ["/packages/jquery/all", { type: "aggregated", packageName }],
     ["/packages/jquery/versions", { type: "versions", packageName }],
     [
       "/packages/jquery/versions/3.7.1",
@@ -47,7 +46,7 @@ describe("parseRoute", () => {
     "/packages//versions",
     "/packages/jquery/",
     "/packages/jquery/nope",
-    "/packages/jquery/all/x",
+    "/packages/jquery/all",
     "/packages/jquery/sris/",
     "/packages/jquery/versions/",
     "/packages/jquery/versions/3.7.1/",
